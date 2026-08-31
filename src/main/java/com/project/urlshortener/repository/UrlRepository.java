@@ -12,4 +12,6 @@ public interface UrlRepository extends JpaRepository<Url, Long> {
     Optional<Url> findByShortCode(String shortCode);
     @Query(value = "SELECT nextval('url_id_seq')", nativeQuery = true)
     Long getNextId();
+
+    Optional<Url> findByoriginalUrl(String originalUrl);
 }

@@ -3,10 +3,17 @@ package com.project.urlshortener.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "urls")
+@Table(
+        name = "urls",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = "original_url"),
+                @UniqueConstraint(columnNames = "short_code")
+        }
+)
 public class Url {
     @Id
     private Long id;
+
     @Column(nullable = false)
     private String originalUrl;
 
