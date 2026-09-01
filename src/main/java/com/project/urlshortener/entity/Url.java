@@ -1,6 +1,11 @@
 package com.project.urlshortener.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Future;
+import lombok.Data;
+import lombok.RequiredArgsConstructor;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(
@@ -10,6 +15,8 @@ import jakarta.persistence.*;
                 @UniqueConstraint(columnNames = "short_code")
         }
 )
+@Data
+@RequiredArgsConstructor
 public class Url {
     @Id
     private Long id;
@@ -20,27 +27,6 @@ public class Url {
     @Column(nullable = false, unique = true)
     private String shortCode;
 
-    public Long getId() {
-        return id;
-    }
 
-    public String getOriginalUrl() {
-        return originalUrl;
-    }
-
-    public String getShortCode() {
-        return shortCode;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public void setShortCode(String shortCode) {
-        this.shortCode = shortCode;
-    }
-
-    public void setOriginalUrl(String originalUrl) {
-        this.originalUrl = originalUrl;
-    }
+    private LocalDateTime expiresAt;
 }

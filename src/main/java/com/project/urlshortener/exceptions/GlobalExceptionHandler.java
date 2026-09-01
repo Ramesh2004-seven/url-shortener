@@ -11,12 +11,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(ShortUrlNotFoundException.class)
-    public ResponseEntity<String> handleShortUrlNotFound(
+    public ResponseEntity<ErrorResponse> handleShortUrlNotFound(
             ShortUrlNotFoundException exception
     ){
+        ErrorResponse response = new ErrorResponse();
+        response.setStatus(HttpStatus.NOT_FOUND.value());
+        response.setMessage(exception.getMessage());
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(exception.getMessage());
+                .body(response);
     }
 
 
@@ -33,5 +36,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(response);
+    }
+    @ExceptionHandler(ShortUrlExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleShortUrlExpired(ShortUrlExpiredException exception){
+        ErrorResponse errorResponse = new ErrorResponse();
+        errorResponse.setMessage(exception.getMessage());
+        errorResponse.setStatus(HttpStatus.GONE.value());
+        return ResponseEntity
+                .status(HttpStatus.GONE)
+                .body(errorResponse);
     }
 }

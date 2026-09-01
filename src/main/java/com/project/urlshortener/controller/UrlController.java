@@ -28,7 +28,7 @@ public class UrlController {
     public CreateUrlResponse createShortUrl(
             @Valid @RequestBody CreateUrlRequest request
             ){
-        Url url = urlService.createShortUrl(request.getOriginalUrl());
+        Url url = urlService.createShortUrl(request);
         return toResponse(url);
     }
     private CreateUrlResponse toResponse(Url url){
