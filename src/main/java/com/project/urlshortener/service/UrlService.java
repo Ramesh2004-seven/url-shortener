@@ -4,6 +4,7 @@ import com.project.urlshortener.entity.Url;
 import com.project.urlshortener.exceptions.ShortUrlExpiredException;
 import com.project.urlshortener.exceptions.ShortUrlNotFoundException;
 import com.project.urlshortener.payload.CreateUrlRequest;
+import com.project.urlshortener.payload.UpdateUrlRequest;
 import com.project.urlshortener.repository.UrlRepository;
 import com.project.urlshortener.util.Base62Encoder;
 import jakarta.persistence.EntityManager;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -48,5 +50,26 @@ public class UrlService {
 
         return url;
 
+    }
+
+    public Url updateShortUrl(String shortCode, UpdateUrlRequest updateUrlRequest) {
+        Url url = urlRepository.findByShortCode(shortCode)
+                .orElseThrow(()->
+                        new ShortUrlNotFoundException("short url not found"));
+        url.setOriginalUrl(updateUrlRequest.getOriginalUrl());
+        url.setExpiresAt(updateUrlRequest.getExpiresAt());
+        return url;
+    }
+
+    public void deleteShortUrl(String shortCode){
+        Url url = urlRepository.findByShortCode(shortCode)
+                .orElseThrow(()->
+                        new ShortUrlNotFoundException("shirt URL not found"));
+        urlRepository.delete(url);
+    }
+
+    public List<Url> getAllUrls(){
+        List<Url> allUrls = urlRepository.findAll();
+        return allUrls;
     }
 }

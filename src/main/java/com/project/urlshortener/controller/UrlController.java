@@ -3,6 +3,7 @@ package com.project.urlshortener.controller;
 import com.project.urlshortener.entity.Url;
 import com.project.urlshortener.payload.CreateUrlRequest;
 import com.project.urlshortener.payload.CreateUrlResponse;
+import com.project.urlshortener.payload.UpdateUrlRequest;
 import com.project.urlshortener.service.UrlService;
 
 import jakarta.validation.Valid;
@@ -13,9 +14,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.net.URL;
+import java.util.List;
 
 @RestController
-@RequestMapping("/api/urls")
 public class UrlController {
     @Value("${app.base-url}")
     private String baseUrl;
@@ -24,7 +25,9 @@ public class UrlController {
     public UrlController(UrlService urlService) {
         this.urlService = urlService;
     }
-    @PostMapping
+
+
+    @PostMapping("/api/urls")
     public CreateUrlResponse createShortUrl(
             @Valid @RequestBody CreateUrlRequest request
             ){
@@ -41,7 +44,7 @@ public class UrlController {
         return response;
     }
 
-     @GetMapping("/{shortCode}")
+     @GetMapping("/api/urls/{shortCode}")
     public ResponseEntity<Void> redirect(
             @PathVariable String shortCode
     ){
@@ -50,5 +53,24 @@ public class UrlController {
                 .status(HttpStatus.FOUND)
                 .location(URI.create(url.getOriginalUrl()))
                 .build();
+    }
+
+    @PutMapping("/api/urls/{shortCode}")
+    public CreateUrlResponse updateShortUrl(
+            @PathVariable String shortCode,@Valid @RequestBody UpdateUrlRequest updateUrlRequest
+            ){
+        Url url = urlService.updateShortUrl(shortCode, updateUrlRequest);
+        return toResponse(url);
+    }
+   @DeleteMapping("/api/urls/{shortCode}")
+    public ResponseEntity<Void> deleteShortUlr(@PathVariable String shortCode){
+        urlService.deleteShortUrl(shortCode);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/urls")
+    public ResponseEntity<List<Url>> getAllUrls(){
+        List<Url> allUrls = urlService.getAllUrls();
+        return new ResponseEntity<>(allUrls, HttpStatus.OK);
     }
 }
