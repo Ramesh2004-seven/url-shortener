@@ -1,9 +1,7 @@
 package com.project.urlshortener.controller;
 
 import com.project.urlshortener.entity.Url;
-import com.project.urlshortener.payload.CreateUrlRequest;
-import com.project.urlshortener.payload.CreateUrlResponse;
-import com.project.urlshortener.payload.UpdateUrlRequest;
+import com.project.urlshortener.payload.*;
 import com.project.urlshortener.service.UrlService;
 
 import jakarta.validation.Valid;
@@ -14,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.net.URL;
+import java.nio.file.AccessDeniedException;
 import java.util.List;
 
 @RestController
@@ -34,6 +33,7 @@ public class UrlController {
         Url url = urlService.createShortUrl(request);
         return toResponse(url);
     }
+
     private CreateUrlResponse toResponse(Url url){
         CreateUrlResponse response  = new CreateUrlResponse();
         response.setOriginalUrl(url.getOriginalUrl());
@@ -58,19 +58,19 @@ public class UrlController {
     @PutMapping("/api/urls/{shortCode}")
     public CreateUrlResponse updateShortUrl(
             @PathVariable String shortCode,@Valid @RequestBody UpdateUrlRequest updateUrlRequest
-            ){
+            ) throws AccessDeniedException {
         Url url = urlService.updateShortUrl(shortCode, updateUrlRequest);
         return toResponse(url);
     }
    @DeleteMapping("/api/urls/{shortCode}")
-    public ResponseEntity<Void> deleteShortUlr(@PathVariable String shortCode){
+    public ResponseEntity<Void> deleteShortUlr(@PathVariable String shortCode) throws AccessDeniedException {
         urlService.deleteShortUrl(shortCode);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/urls")
-    public ResponseEntity<List<Url>> getAllUrls(){
-        List<Url> allUrls = urlService.getAllUrls();
+    public ResponseEntity<List<UrlResponse>> getAllUrls(){
+        List<UrlResponse> allUrls = urlService.getAllUrls();
         return new ResponseEntity<>(allUrls, HttpStatus.OK);
     }
 }

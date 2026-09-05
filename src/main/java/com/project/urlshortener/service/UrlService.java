@@ -1,31 +1,56 @@
 package com.project.urlshortener.service;
 
 import com.project.urlshortener.entity.Url;
+import com.project.urlshortener.entity.User;
 import com.project.urlshortener.exceptions.ShortUrlExpiredException;
 import com.project.urlshortener.exceptions.ShortUrlNotFoundException;
 import com.project.urlshortener.payload.CreateUrlRequest;
 import com.project.urlshortener.payload.UpdateUrlRequest;
+import com.project.urlshortener.payload.UrlResponse;
 import com.project.urlshortener.repository.UrlRepository;
+import com.project.urlshortener.repository.UserRepository;
 import com.project.urlshortener.util.Base62Encoder;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 @Transactional
 public class UrlService {
+
+    @Value("${app.base-url}")
+    private String baseUrl;
     @Autowired
     private UrlRepository urlRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private UserRepository userRepository;
     public Url createShortUrl(CreateUrlRequest request){
 
-        Optional<Url> existingurl = urlRepository.findByoriginalUrl(request.getOriginalUrl());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+
+        String username = userDetails.getUsername();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
+
+        Optional<Url> existingurl = urlRepository.findByUserAndOriginalUrl(user,request.getOriginalUrl());
         if(existingurl.isPresent()) return existingurl.get();
         Long id = urlRepository.getNextId();
         String shortCode = Base62Encoder.encode(id);
@@ -34,6 +59,12 @@ public class UrlService {
         url.setShortCode(shortCode);
         url.setOriginalUrl(request.getOriginalUrl());
         url.setExpiresAt(request.getExpiresAt());
+        if (request.getExpiresAt() != null) {
+            url.setExpiresAt(request.getExpiresAt());
+        } else {
+            url.setExpiresAt(LocalDateTime.now().plusDays(7));
+        }
+        url.setUser(user);
         entityManager.persist(url);
         return url;
     }
@@ -52,24 +83,86 @@ public class UrlService {
 
     }
 
-    public Url updateShortUrl(String shortCode, UpdateUrlRequest updateUrlRequest) {
+    public Url updateShortUrl(String shortCode, UpdateUrlRequest updateUrlRequest) throws AccessDeniedException {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        UserDetails userDetails =
+                (UserDetails) authentication.getPrincipal();
+
+        String username = userDetails.getUsername();
+
+        User currentUser = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
         Url url = urlRepository.findByShortCode(shortCode)
-                .orElseThrow(()->
+                .orElseThrow(() ->
                         new ShortUrlNotFoundException("short url not found"));
+
+        if (!url.getUser().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("You do not own this URL");
+        }
+
+
         url.setOriginalUrl(updateUrlRequest.getOriginalUrl());
         url.setExpiresAt(updateUrlRequest.getExpiresAt());
         return url;
     }
 
-    public void deleteShortUrl(String shortCode){
+    public void deleteShortUrl(String shortCode) throws AccessDeniedException {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        UserDetails userDetails =
+                (UserDetails) authentication.getPrincipal();
+
+        String username = userDetails.getUsername();
+
+        User currentUser = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
         Url url = urlRepository.findByShortCode(shortCode)
-                .orElseThrow(()->
-                        new ShortUrlNotFoundException("shirt URL not found"));
+                .orElseThrow(() ->
+                        new ShortUrlNotFoundException("short url not found"));
+
+        if (!url.getUser().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("You do not own this URL");
+        }
         urlRepository.delete(url);
     }
 
-    public List<Url> getAllUrls(){
-        List<Url> allUrls = urlRepository.findAll();
-        return allUrls;
+    public List<UrlResponse> getAllUrls(){
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+
+        String username = userDetails.getUsername();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
+        List<Url> urls = urlRepository.findByUser(user);
+        List<UrlResponse> urlResponses = new ArrayList<>();
+        for(Url url: urls){
+            urlResponses.add(toResponse(url));
+        }
+        return urlResponses;
+    }
+
+    private UrlResponse toResponse(Url url) {
+        UrlResponse response = new UrlResponse();
+
+        response.setId(url.getId());
+        response.setOriginalUrl(url.getOriginalUrl());
+        response.setShortCode(url.getShortCode());
+        response.setShortUrl(baseUrl + "/" + url.getShortCode());
+        response.setExpiresAt(url.getExpiresAt());
+
+        return response;
     }
 }

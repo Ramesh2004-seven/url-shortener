@@ -11,8 +11,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "urls",
         uniqueConstraints = {
-                @UniqueConstraint(columnNames = "original_url"),
-                @UniqueConstraint(columnNames = "short_code")
+                @UniqueConstraint(columnNames = {"user_id", "original_url"}),
+
         }
 )
 @Data
@@ -29,4 +29,9 @@ public class Url {
 
 
     private LocalDateTime expiresAt;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
+
 }

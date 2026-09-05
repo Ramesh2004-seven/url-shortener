@@ -1,6 +1,6 @@
 package com.project.urlshortener.controller;
 
-
+import static org.hamcrest.Matchers.hasItem;
 import com.project.urlshortener.entity.Url;
 import com.project.urlshortener.payload.CreateUrlRequest;
 import com.project.urlshortener.repository.UrlRepository;
@@ -279,8 +279,8 @@ public class UrlControllerTest {
                 get("/api/urls")
         )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].originalUrl").value("https://github.com"))
-                .andExpect(jsonPath("$[1].originalUrl").value("https://www.google.com"));
+                .andExpect(jsonPath("$[*].originalUrl", hasItem("https://github.com")))
+                .andExpect(jsonPath("$[*].originalUrl", hasItem("https://www.google.com")));
     }
 
 
