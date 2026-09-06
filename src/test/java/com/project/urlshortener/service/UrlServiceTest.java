@@ -2,6 +2,7 @@ package com.project.urlshortener.service;
 
 import com.project.urlshortener.entity.Url;
 import com.project.urlshortener.exceptions.ShortUrlNotFoundException;
+import com.project.urlshortener.payload.CachedUrl;
 import com.project.urlshortener.payload.CreateUrlRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +42,7 @@ class UrlServiceTest {
 
         Url created = urlService.createShortUrl(request);
 
-        Url found = urlService.getUrlByShortCode(
+        CachedUrl found = urlService.getUrlByShortCode(
                 created.getShortCode()
         );
 

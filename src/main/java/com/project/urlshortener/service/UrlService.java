@@ -4,6 +4,7 @@ import com.project.urlshortener.entity.Url;
 import com.project.urlshortener.entity.User;
 import com.project.urlshortener.exceptions.ShortUrlExpiredException;
 import com.project.urlshortener.exceptions.ShortUrlNotFoundException;
+import com.project.urlshortener.payload.CachedUrl;
 import com.project.urlshortener.payload.CreateUrlRequest;
 import com.project.urlshortener.payload.UpdateUrlRequest;
 import com.project.urlshortener.payload.UrlResponse;
@@ -14,11 +15,13 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
-
 import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -68,9 +71,10 @@ public class UrlService {
         entityManager.persist(url);
         return url;
     }
-
+    @Cacheable(value = "urls", key = "#shortCode")
     @Transactional(dontRollbackOn = ShortUrlExpiredException.class)
-    public Url getUrlByShortCode(String shortCode){
+    public CachedUrl getUrlByShortCode(String shortCode){
+        System.out.println("------------------------------------------------------------------DB called -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
         Url url =  urlRepository.findByShortCode(shortCode)
                 .orElseThrow(()->new ShortUrlNotFoundException("short URL not found"));
 
@@ -79,11 +83,18 @@ public class UrlService {
             throw new ShortUrlExpiredException("This short URL has expired and is no longer available.");
         }
 
-        return url;
+        CachedUrl cachedUrl = new CachedUrl();
+        cachedUrl.setShortCode(url.getShortCode());
+        cachedUrl.setOriginalUrl(url.getOriginalUrl());
+        cachedUrl.setExpiresAt(url.getExpiresAt());
+
+        return cachedUrl;
 
     }
 
-    public Url updateShortUrl(String shortCode, UpdateUrlRequest updateUrlRequest) throws AccessDeniedException {
+
+    @CachePut(value = "urls", key = "#shortCode")
+    public CachedUrl updateShortUrl(String shortCode, UpdateUrlRequest updateUrlRequest) throws AccessDeniedException {
 
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
@@ -108,9 +119,18 @@ public class UrlService {
 
         url.setOriginalUrl(updateUrlRequest.getOriginalUrl());
         url.setExpiresAt(updateUrlRequest.getExpiresAt());
-        return url;
+        if (updateUrlRequest.getExpiresAt() != null) {
+            url.setExpiresAt(updateUrlRequest.getExpiresAt());
+        } else {
+            url.setExpiresAt(LocalDateTime.now().plusDays(7));
+        }
+        CachedUrl cachedUrl = new CachedUrl();
+        cachedUrl.setShortCode(url.getShortCode());
+        cachedUrl.setOriginalUrl(url.getOriginalUrl());
+        cachedUrl.setExpiresAt(url.getExpiresAt());
+        return cachedUrl;
     }
-
+    @CacheEvict(value = "urls", key = "#shortCode")
     public void deleteShortUrl(String shortCode) throws AccessDeniedException {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();

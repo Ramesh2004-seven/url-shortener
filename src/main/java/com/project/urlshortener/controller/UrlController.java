@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.net.URL;
 import java.nio.file.AccessDeniedException;
 import java.util.List;
 
@@ -31,10 +30,6 @@ public class UrlController {
             @Valid @RequestBody CreateUrlRequest request
             ){
         Url url = urlService.createShortUrl(request);
-        return toResponse(url);
-    }
-
-    private CreateUrlResponse toResponse(Url url){
         CreateUrlResponse response  = new CreateUrlResponse();
         response.setOriginalUrl(url.getOriginalUrl());
         response.setShortCode(url.getShortCode());
@@ -44,11 +39,13 @@ public class UrlController {
         return response;
     }
 
-     @GetMapping("/api/urls/{shortCode}")
+
+
+     @GetMapping("/{shortCode}")
     public ResponseEntity<Void> redirect(
             @PathVariable String shortCode
     ){
-        Url url = urlService.getUrlByShortCode(shortCode);
+        CachedUrl url = urlService.getUrlByShortCode(shortCode);
         return ResponseEntity
                 .status(HttpStatus.FOUND)
                 .location(URI.create(url.getOriginalUrl()))
@@ -59,8 +56,14 @@ public class UrlController {
     public CreateUrlResponse updateShortUrl(
             @PathVariable String shortCode,@Valid @RequestBody UpdateUrlRequest updateUrlRequest
             ) throws AccessDeniedException {
-        Url url = urlService.updateShortUrl(shortCode, updateUrlRequest);
-        return toResponse(url);
+        CachedUrl url = urlService.updateShortUrl(shortCode, updateUrlRequest);
+        CreateUrlResponse response  = new CreateUrlResponse();
+        response.setOriginalUrl(url.getOriginalUrl());
+        response.setShortCode(url.getShortCode());
+        response.setShortUrl(
+                baseUrl + "/" + url.getShortCode()
+        );
+        return response;
     }
    @DeleteMapping("/api/urls/{shortCode}")
     public ResponseEntity<Void> deleteShortUlr(@PathVariable String shortCode) throws AccessDeniedException {
