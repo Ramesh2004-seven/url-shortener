@@ -15,6 +15,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
@@ -40,6 +42,8 @@ public class UrlService {
     private EntityManager entityManager;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private CacheManager cacheManager;
     public Url createShortUrl(CreateUrlRequest request){
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -71,9 +75,23 @@ public class UrlService {
         entityManager.persist(url);
         return url;
     }
-    @Cacheable(value = "urls", key = "#shortCode")
+
     @Transactional(dontRollbackOn = ShortUrlExpiredException.class)
     public CachedUrl getUrlByShortCode(String shortCode){
+
+        Cache cache = cacheManager.getCache("urls");
+
+        try{
+            if(cache != null){
+                CachedUrl cachedUrl = cache.get(shortCode, CachedUrl.class);
+                if(cachedUrl != null){
+                    return cachedUrl;
+                }
+            }
+        }
+        catch (Exception e){
+            System.out.println("Redis unavailable, falling back to PostgreSQL");
+        }
         System.out.println("------------------------------------------------------------------DB called -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
         Url url =  urlRepository.findByShortCode(shortCode)
                 .orElseThrow(()->new ShortUrlNotFoundException("short URL not found"));
@@ -87,6 +105,15 @@ public class UrlService {
         cachedUrl.setShortCode(url.getShortCode());
         cachedUrl.setOriginalUrl(url.getOriginalUrl());
         cachedUrl.setExpiresAt(url.getExpiresAt());
+
+        if (cache != null) {
+            try {
+                cache.put(shortCode, cachedUrl);
+            } catch (Exception e) {
+                System.out.println("Redis unavailable, URL will not be cached");
+            }
+        }
+
 
         return cachedUrl;
 
@@ -128,6 +155,8 @@ public class UrlService {
         cachedUrl.setShortCode(url.getShortCode());
         cachedUrl.setOriginalUrl(url.getOriginalUrl());
         cachedUrl.setExpiresAt(url.getExpiresAt());
+
+
         return cachedUrl;
     }
     @CacheEvict(value = "urls", key = "#shortCode")
