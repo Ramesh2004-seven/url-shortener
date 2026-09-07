@@ -45,6 +45,7 @@ public class SecurityConfig {
 requests->
         requests.requestMatchers("/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET,"/{shortCode}").permitAll()
+                .requestMatchers(HttpMethod.POST,"/test/**").permitAll()
                 .anyRequest().authenticated()
 
         );
