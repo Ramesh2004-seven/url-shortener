@@ -19,12 +19,10 @@ public class ClickEventConsumer {
     )
     public void consume(ClickEvent clickEvent){
         ClickAnalytics analytics = new ClickAnalytics();
-
         analytics.setShortCode(clickEvent.getShortCode());
         analytics.setClickedAt(clickEvent.getClickedAt());
         analytics.setIpAddress(clickEvent.getIpAddress());
         analytics.setUserAgent(clickEvent.getUserAgent());
-
         clickAnalyticsRepository.save(analytics);
     }
 }
